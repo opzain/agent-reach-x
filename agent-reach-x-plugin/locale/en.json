@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Agent Reach X",
+    "description": "Read-only internet research through eight channels (web, GitHub, YouTube, Reddit, X/Twitter, LinkedIn jobs, Instagram, RSS/Atom/JSON feeds) with ordered fallbacks, JSON envelopes, and strict read-only safety. Never posts, likes, comments, follows, applies, sends messages, or requests passwords. Browser sessions are isolated under ~/.agent-reach-x/sessions/.",
+    "detail": "docs/DETAIL.md"
+  }
+}

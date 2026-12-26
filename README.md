@@ -9,8 +9,9 @@ across the web without ever letting it post, message, apply, or touch credential
 It is a clean-room, independently built project inspired by the architecture of
 [Agent-Reach](https://github.com/Panniantong/Agent-Reach).
 
-> **What is in this repository?** Documentation only — this README and a short
-> description. The working implementation is kept local and is not published here.
+> **What is in this repository?** The complete project — the Python skill/CLI
+> source and the DeepSeek Harness plugin bundle, plus documentation. No local
+> state, browser sessions, feeds cache, or credentials are included.
 
 ---
 
@@ -143,9 +144,76 @@ failures. The project reports them as-is and documents them.
 
 ---
 
+## Repository layout
+
+```
+.
+├── README.md
+├── DESCRIPTION.md
+├── .gitignore
+├── .dsh/skills/agent-reach-x/        # the Agent Skill + Python CLI
+│   ├── SKILL.md
+│   ├── scripts/arx.py
+│   ├── arxlib/
+│   │   ├── channels.py               # 8 channel adapters + ordered fallbacks
+│   │   ├── core.py                   # routing, validation, JSON envelopes
+│   │   ├── cli.py                    # argparse CLI
+│   │   ├── rss.py                    # feed manager (ETag / Last-Modified)
+│   │   ├── state.py                  # local config/state helpers
+│   │   ├── __init__.py
+│   │   └── __main__.py
+│   └── tests/
+└── agent-reach-x-plugin/             # DeepSeek Harness bundle
+    ├── package.json                  # declares dsh.bundle.patch
+    ├── cordis.patch.yml              # loader patch inserting the plugin row
+    ├── index.js                      # Host plugin: registers `agent_reach_x`
+    ├── locale/en.json, locale/zh.json
+    ├── icon.svg
+    └── docs/DETAIL.md, docs/preview.svg
+```
+
+## Installing from source
+
+Requirements: Python 3.10+ and Node.js (only for the DSH bundle).
+
+```bash
+git clone https://github.com/opzain/agent-reach-x.git
+cd agent-reach-x
+
+# 1. Python dependencies (optional but recommended — every channel has a stdlib fallback)
+pip install httpx beautifulsoup4 feedparser pyyaml
+
+# 2. Run the CLI straight from the clone
+python .dsh/skills/agent-reach-x/scripts/arx.py doctor
+python .dsh/skills/agent-reach-x/scripts/arx.py web search "reverse engineering tools" --limit 5
+
+# 3. Install the skill: copy .dsh/skills/agent-reach-x into your DSH skills directory
+#    (e.g. <workspace>/.dsh/skills/) and reload.
+
+# 4. Install the DSH plugin bundle (from the plugin manager, or link it into your profile)
+#    bundle path: ./agent-reach-x-plugin
+```
+
+The bundle resolves the CLI relative to its own location
+(`../.dsh/skills/agent-reach-x/scripts/arx.py`), so keep the two directories
+side by side. Set `AGENT_REACH_X_CLI` to override the CLI path. Local state is
+created on demand under `~/.agent-reach-x/` (override with `AGENT_REACH_X_HOME`
+or `--state-root`).
+
+## Privacy & security notes
+
+- This repository contains **no credentials, API keys, tokens, cookies, or
+  private keys** — and `.gitignore` blocks the usual suspects (`.env`, `*.key`,
+  `*.pem`, `sessions/`, local state).
+- The CLI never reads the OS password store, browser cookies, or environment
+  credentials to authenticate. Optional SDK backends only use values the caller
+  explicitly supplies.
+- Public URLs are validated: HTTP(S) only, no userinfo, and no localhost /
+  private / link-local / reserved addresses.
+- Issues and PRs are welcome. Please do not paste secrets into them.
+
 ## Repository notes
 
-- This repo is **documentation-only** on purpose.
 - The name, design, and implementation belong to **Syed Zainuddin (@opzain)**.
 - Architectural inspiration: [Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach).
 - The software is read-only research tooling. Use it in accordance with the

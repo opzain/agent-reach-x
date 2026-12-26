@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Agent Reach X",
+    "description": "通过八个通道（网页、GitHub、YouTube、Reddit、X/Twitter、LinkedIn 招聘、Instagram、RSS/Atom/JSON 订阅）提供只读互联网研究，具有有序回退、JSON 信封和严格的只读安全性。从不发布、点赞、评论、关注、申请、发送消息或请求密码。浏览器会话隔离在 ~/.agent-reach-x/sessions/ 下。",
+    "detail": "docs/DETAIL.md"
+  }
+}

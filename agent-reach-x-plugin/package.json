@@ -1,0 +1,25 @@
+{
+  "name": "@local/agent-reach-x",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only internet research through one local CLI: web pages/search, GitHub, YouTube, Reddit, X/Twitter, LinkedIn jobs, Instagram public profiles/posts, and RSS/Atom/JSON feed monitoring. Never posts, likes, comments, follows, applies, sends messages, or requests passwords.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": ">=0.2.0-rc.0 <0.3.0"
+  }
+}

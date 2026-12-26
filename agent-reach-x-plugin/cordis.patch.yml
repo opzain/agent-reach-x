@@ -1,0 +1,17 @@
+# agent-reach-x — Read-only internet research CLI exposed as a DSH tool
+#
+# This bundle registers a single Host plugin that provides the `agent_reach_x`
+# tool. The tool wraps the `agent-reach-x` Python CLI (resolved relative to
+# this bundle at ../.dsh/skills/agent-reach-x/scripts/arx.py, or via the
+# AGENT_REACH_X_CLI environment variable) and exposes its
+# eight channels (web, github, youtube, reddit, x, linkedin, instagram, rss)
+# with their ordered fallbacks, JSON envelopes, and strict read-only safety.
+#
+# The tool itself is registered via ctx.tools.register() inside apply().
+# No volatile configuration is needed; the skill's own config.yaml under
+# ~/.agent-reach-x/ governs behavior.
+
+- insert:
+    - id: agent-reach-x
+      name: '@local/agent-reach-x'
+      config: {}
