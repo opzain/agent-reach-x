@@ -9,7 +9,6 @@ venv/
 
 # Local agent state and secrets — never commit
 .agent-reach-x/
-agent-reach-x/
 sessions/
 *.pem
 *.key
