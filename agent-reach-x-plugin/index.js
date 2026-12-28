@@ -28,6 +28,55 @@ const CLI_SCRIPT =
   process.env.AGENT_REACH_X_CLI ||
   join(__dirname, "..", ".dsh", "skills", "agent-reach-x", "scripts", "arx.py");
 
+// Group quoted arguments without evaluating shell syntax. Only start quotes
+// at argument boundaries or after --key= so apostrophes and raw JSON survive.
+function parseCommand(command) {
+  if (typeof command !== "string" || command.includes("\0")) {
+    throw new SyntaxError("Expected a command string without NUL characters.");
+  }
+
+  const args = [];
+  let word = null; // Distinguish no argument from an explicitly quoted "".
+  let quote = null;
+  for (let i = 0; i < command.length; i++) {
+    const ch = command[i];
+    if (!quote && /\s/.test(ch)) {
+      if (word !== null) args.push(word);
+      word = null;
+      continue;
+    }
+    if (ch === quote) {
+      quote = null;
+      continue;
+    }
+    if (!quote && (ch === '"' || ch === "'") &&
+        (word === null || /^--[\w.-]+=$/.test(word))) {
+      quote = ch;
+      word ??= "";
+      continue;
+    }
+
+    word ??= "";
+    if (ch === "\\") {
+      const next = command[i + 1] ?? "";
+      // Keep path separators and UNC prefixes. A doubled backslash just
+      // before the closing quote represents a trailing path separator.
+      const escaped = quote
+        ? next === quote || (next === "\\" && command[i + 2] === quote)
+        : /[\s'"]/.test(next);
+      if (escaped) {
+        word += command[++i];
+        continue;
+      }
+    }
+    word += ch;
+  }
+  if (quote) throw new SyntaxError("Unterminated quoted argument.");
+  if (word !== null) args.push(word);
+  if (!args[0]) throw new SyntaxError("A command is required.");
+  return args;
+}
+
 /**
  * Execute the Python CLI with given arguments and return parsed JSON.
  * Returns the raw JSON envelope from the CLI (ok/true or ok/false).
@@ -35,6 +84,7 @@ const CLI_SCRIPT =
 async function runCli(args, timeoutMs = 120_000) {
   return new Promise((resolve, reject) => {
     const proc = spawn("python", [CLI_SCRIPT, ...args], {
+      shell: false,
       windowsHide: true,
       timeout: timeoutMs,
     });
@@ -89,7 +139,7 @@ function makeToolDefinition() {
       command: {
         type: "string",
         required: true,
-        description: "Full CLI command line, e.g., 'web search deepseek harness' or 'github search python --limit 10'. Supports management commands: 'channels', 'doctor', 'config [show|set KEY VALUE]', 'add-session <channel>'."
+        description: "Full CLI command line. Use single or double quotes for values with spaces, e.g., 'web search --query \"deepseek harness\" --limit 5'. Supports management commands: 'channels', 'doctor', 'config [show|set KEY VALUE]', 'add-session <channel>'."
       },
       timeout: {
         type: "number",
@@ -156,13 +206,20 @@ function makeToolDefinition() {
         cliArgs.push("--pretty");
       }
 
-      // Parse the command into parts
-      const parts = command.trim().split(/\s+/);
-      cliArgs.push(...parts);
+      let parts;
+      try {
+        parts = parseCommand(command);
+      } catch (err) {
+        if (!(err instanceof SyntaxError)) throw err;
+        return {
+          ok: false,
+          error: { code: "BAD_INPUT", message: err.message },
+          meta: { api_version: "1", read_only: true, attempts: ["plugin.parse"] }
+        };
+      }
 
       const timeoutMs = (timeout ?? 120) * 1000;
-      const result = await runCli(cliArgs, timeoutMs);
-      return result;
+      return runCli(cliArgs.concat(parts), timeoutMs);
     },
     presentCall: (args) => ({
       card: "generic",
